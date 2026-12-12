@@ -1,83 +1,108 @@
+<div align="center">
+
+<img src="docs/screenshots/icon.png" alt="Antigravity Desktop Notifier" width="112" />
+
 # Antigravity Desktop Notifier (`agy-notify`)
 
-Event-driven desktop notifications with official Antigravity branding for **macOS**, **Windows**, and **Linux**.
+**Stop babysitting concurrent Antigravity agents.**  
+Event-driven native desktop notifications, audio alerts, and webhooks for **macOS**, **Windows**, and **Linux**.
+
+[![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)](#platform-dispatch-matrix)
+[![Dependencies](https://img.shields.io/badge/dependencies-zero%20external-10b981)](#core-capabilities)
+[![Architecture](https://img.shields.io/badge/architecture-event--driven%20hooks-f97316)](#how-it-works)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776ab)](#installation)
+
+[Demo](#-demo) • [Snapshots](#-snapshots) • [Quick Start](#-installation) • [CLI Reference](#-cli-reference) • [Configuration](#-configuration)
+
+</div>
 
 ---
 
-## Overview
+## Why `agy-notify`?
 
-Antigravity Desktop Notifier eliminates agent idle time by dispatching native desktop banners and audible alerts whenever the agent requires approval, seeks user clarification, or completes a turn.
+Google Antigravity doesn't ship built-in desktop notifications. When you run multiple Antigravity sessions concurrently across workspaces, you either waste focus constantly switching tabs to check progress—or an agent sits blocked waiting on a permission prompt or an `ask_question` input.
 
-Unlike polling scripts that degrade system performance, `agy-notify` integrates directly into Antigravity's native lifecycle hook loop (`PreToolUse` and `Stop`).
-
----
-
-## Core Capabilities
-
-- **Official Brand Assets**: High-resolution Antigravity icons on macOS (native `.app` bundle), Windows 10/11 (Toast `appLogoOverride`), and Linux (`notify-send -i`).
-- **Zero-Dependency Architecture**: Leverages built-in OS dispatchers (macOS Notification Center, Windows WinRT PowerShell, Linux freedesktop).
-- **Event Lifecycle Triggers**:
-  - `Permission Required`: Dispatched before elevated tools or sandbox elevation steps execute.
-  - `Input Needed`: Dispatched when `ask_question` pauses execution for user input.
-  - `Task Completed`: Dispatched on `NO_TOOL_CALL` termination when the turn finishes.
-  - `Execution Error`: Dispatched on runtime exceptions or token budget limits.
-- **Enterprise Features**:
-  - **Diagnostic Engine (`doctor`)**: Automated environment, backend, and configuration verification.
-  - **Metrics & Audit Ledger (`metrics`, `history`)**: Tracks event delivery rates and latencies in local append-only JSONL.
-  - **Remote Webhooks**: Asynchronous forwarding to Slack, Discord, ntfy, or custom HTTP endpoints.
-  - **Quiet Hours**: Automated audio chime suppression during configurable time windows.
-  - **Structured Logging**: Rotating file logs (`notifier.log`) with configurable levels.
+`agy-notify` solves this without heavy background polling. It plugs directly into Antigravity's native lifecycle hooks (`PreToolUse` and `Stop`) and dispatches branded OS notifications in **~17 ms** the instant an agent needs your attention or finishes a turn.
 
 ---
 
-## Screenshots
+## 🎬 Demo
 
-### Desktop notification
+<div align="center">
 
-<!-- Add a real capture of the banner at docs/screenshots/notification.png, then uncomment:
-![Antigravity notification banner](docs/screenshots/notification.png)
--->
+![Antigravity Desktop Notifier Demo](docs/screenshots/demo.gif)
 
-The banner is posted by `Antigravity Notifier.app` on macOS, so it carries the Antigravity icon:
+**[▶ Watch full 720p MP4 demo with soundtrack & UI chimes](docs/media/agy-notify-demo.mp4)**
 
-<p align="center"><img src="docs/screenshots/icon.png" alt="Antigravity Notifier icon" width="128"></p>
+</div>
 
-### CLI in action
+---
 
-Real output of `agy-notify test all` followed by `agy-notify history`:
+## 📸 Snapshots
+
+| Native OS Banners & Overview | Diagnostics, Live Test & Metrics |
+| :---: | :---: |
+| ![Showcase](docs/screenshots/showcase.png) | ![CLI Diagnostics and Metrics](docs/screenshots/cli-metrics.png) |
+
+<details>
+<summary><strong>View Hook Architecture Diagram & Raw CLI Capture</strong></summary>
+
+<br/>
+
+![Hook Architecture](docs/screenshots/architecture.png)
 
 ![agy-notify CLI output](docs/screenshots/cli.svg)
 
+</details>
+
 ---
 
-## Download
+## ✨ Core Capabilities
 
-Prebuilt binaries are attached to every [GitHub Release](../../releases):
+- **Zero-Polling Hook Integration**: Hooks directly into Antigravity's `PreToolUse` and `Stop` JSON stdin/stdout lifecycle loop—zero background CPU waste.
+- **Zero External Dependencies**: Runs on pure Python 3.9+ standard library and built-in OS notification dispatchers.
+- **Official Brand Assets**: High-resolution Antigravity icons on macOS (native `.app` bundle), Windows 10/11 (Toast `appLogoOverride`), and Linux (`notify-send -i`).
+- **Four Lifecycle Triggers**:
+  | Event | Hook Trigger | When It Fires |
+  | :--- | :--- | :--- |
+  | **Permission Required** | `PreToolUse` | Before `run_command` sandbox elevation or tool approval prompts |
+  | **Input Needed** | `PreToolUse` | When `ask_question` pauses execution waiting for your response |
+  | **Task Completed** | `Stop` | On `NO_TOOL_CALL` termination when the agent finishes its turn |
+  | **Execution Error** | `Stop` | On runtime `ERROR` or invocation step limits (`MAX_INVOCATIONS`) |
+- **Built-in Diagnostics (`doctor`)**: Verifies OS environment, Python runtime, notification dispatcher, audio backend, icon assets, storage permissions, and hook registration.
+- **Metrics & Audit Ledger (`metrics`, `history`)**: Records every dispatched event and delivery latency to a local append-only JSONL ledger.
+- **Smart Noise Control**: Configurable duplicate suppression cooldown, **Quiet Hours** audio muting, optional spoken voice announcements, and IDE window focus-on-alert.
+- **Remote Webhooks**: Asynchronous non-blocking forwarding to **Slack**, **Discord**, **ntfy**, or any custom HTTP endpoint.
 
-| Platform | Asset |
+---
+
+## 🧠 How It Works
+
+1. **Lifecycle Hook Fires** — Antigravity invokes `agy-notify hook` on `PreToolUse` or `Stop`, passing the event payload via `stdin`.
+2. **Event Classification & Policy** — `agy-notify` classifies the event, applies cooldown deduplication and Quiet Hours rules, logs telemetry to `~/.config/antigravity-notifier`, and returns `{"decision": "allow"}` on `stdout`.
+3. **Native Dispatch + Webhook** — Sends a native desktop banner + audio cue via the OS subsystem and forwards asynchronously to any configured webhook.
+
+---
+
+## 📦 Download Prebuilt Binaries
+
+Prebuilt standalone executables are attached to every [GitHub Release](../../releases):
+
+| Platform | Release Archive |
 | :--- | :--- |
-| macOS (Apple Silicon, arm64) | `agy-notify-<version>-macos-arm64.tar.gz` |
-| Windows (x86_64) | `agy-notify-<version>-windows-x86_64.zip` |
-| Linux (x86_64) | `agy-notify-<version>-linux-x86_64.tar.gz` |
+| **macOS** (Apple Silicon, `arm64`) | `agy-notify-<version>-macos-arm64.tar.gz` |
+| **Windows** (`x86_64`) | `agy-notify-<version>-windows-x86_64.zip` |
+| **Linux** (`x86_64`) | `agy-notify-<version>-linux-x86_64.tar.gz` |
 
-Each archive has a `.sha256` checksum. Extract it, then run `./agy-notify install` (`agy-notify.exe install` on Windows) to register the hook. Keep the `assets/` folder (and `bin/Antigravity Notifier.app` on macOS) next to the executable.
-
-### Cutting a release
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Pushing a `v*.*.*` tag runs `.github/workflows/release.yml`, which tests, builds all three binaries with PyInstaller, smoke-tests each one, and publishes the archives to a GitHub Release. The workflow can also be run manually from the Actions tab to produce build artifacts without publishing.
+Each archive includes a `.sha256` checksum. Extract the archive and run `./agy-notify install` (`agy-notify.exe install` on Windows). Keep the `assets/` folder (and `bin/Antigravity Notifier.app` on macOS) next to the executable.
 
 ---
 
-## Installation
+## 🚀 Installation
 
 ### macOS / Linux
 
-Execute within the repository directory:
+Run inside the repository root:
 
 ```bash
 chmod +x install.sh && ./install.sh
@@ -85,73 +110,51 @@ chmod +x install.sh && ./install.sh
 
 ### Windows (PowerShell)
 
-Open an elevated PowerShell prompt in the repository directory:
+Run inside the repository root:
 
 ```powershell
 .\install.ps1
 ```
 
-The installer registers the lifecycle hook in `~/.gemini/config/hooks.json` and creates a symlink in `~/.local/bin/agy-notify`.
+The installer registers the lifecycle hook in `~/.gemini/config/hooks.json` (backing up any existing file to `hooks.json.bak`), runs `agy-notify doctor`, and dispatches a live test notification.
 
 ---
 
-## Uninstallation
-
-### macOS / Linux
-
-Execute within the repository directory:
-
-```bash
-chmod +x uninstall.sh && ./uninstall.sh
-```
-
-### Windows (PowerShell)
-
-Open a PowerShell prompt in the repository directory:
-
-```powershell
-.\uninstall.ps1
-```
-
-Both uninstallers remove the registered lifecycle hooks from `~/.gemini/config/hooks.json` (and workspace `.agents/hooks.json` if present or specified via `--workspace` / `-Workspace`), delete the `~/.local/bin/agy-notify` symlink, remove configuration, logs, and audit history in `~/.config/antigravity-notifier`, and clean up temporary runtime files. Pass `--keep-config` (macOS/Linux) or `-KeepConfig` (Windows) to preserve `~/.config/antigravity-notifier`.
-
----
-
-## Platform Dispatch Matrix
+## 🖥 Platform Dispatch Matrix
 
 | Platform | Notification Dispatcher | Icon Strategy | Audio Subsystem |
 | :--- | :--- | :--- | :--- |
-| **macOS** | Native Notification Center via `Antigravity Notifier.app` | Embedded `AppIcon.icns` bundle | `/usr/bin/afplay` (`Glass`, `Hero`, `Ping`, etc.) |
+| **macOS** | Native Notification Center via `Antigravity Notifier.app` | Embedded `AppIcon.icns` bundle | `/usr/bin/afplay` (`Glass`, `Hero`, `Ping`, `Basso`) |
 | **Windows** | WinRT XML Toast via PowerShell | `<image placement="appLogoOverride" src="icon.png"/>` | Windows System Sound Events (`ms-winsoundevent`) |
 | **Linux** | Freedesktop `notify-send` | `notify-send -i assets/icon.png` | `paplay` (PulseAudio), `pw-play` (PipeWire), `aplay` |
 
 ---
 
-## CLI Reference
+## 🛠 CLI Reference
 
-### System Verification & Diagnostics
+### Verification & Telemetry
 
 ```bash
-# Run system diagnostics
+# Run full environment and hook diagnostics
 agy-notify doctor
 
-# Display registration status and active configuration
+# Display hook registration status and active configuration
 agy-notify status
 
-# View aggregate delivery statistics
+# View aggregate delivery rate and event counts
 agy-notify metrics
 
-# View recent notification audit history
+# View recent notification audit history with dispatch latency
 agy-notify history --limit 20
 ```
 
-### Testing
+### Testing Notifications
 
 ```bash
-# Test all notification events sequentially
+# Dispatch all 4 sample lifecycle notifications sequentially
 agy-notify test all
 
-# Test specific notification event
+# Dispatch an individual event type
 agy-notify test permission
 agy-notify test input
 agy-notify test complete
@@ -161,36 +164,38 @@ agy-notify test error
 ### Hook Management
 
 ```bash
-# Register globally (applies across all workspaces)
+# Register globally across all workspaces (~/.gemini/config/hooks.json)
 agy-notify install
 
-# Register workspace-locally (.agents/hooks.json)
+# Register scoped to the current workspace (.agents/hooks.json)
 agy-notify install --workspace
 
-# Remove registration
+# Remove registered hook
 agy-notify uninstall
 ```
 
-### Configuration
+---
 
-Configuration is managed at `~/.config/antigravity-notifier/config.json`:
+## ⚙ Configuration
+
+Settings are persisted at `~/.config/antigravity-notifier/config.json`:
 
 ```bash
 # Inspect current configuration
 agy-notify config list
 
-# Enable quiet hours (22:00 to 08:00)
+# Enable quiet hours (mute audio from 22:00 to 08:00)
 agy-notify config set quiet_hours.enabled true
 agy-notify config set quiet_hours.start 22:00
 agy-notify config set quiet_hours.end 08:00
 
-# Configure Slack/Discord webhook forwarding
+# Forward alerts asynchronously to Slack, Discord, or ntfy
 agy-notify config set webhook_url "https://hooks.slack.com/services/..."
 
-# Enable spoken audio announcements
+# Enable spoken voice announcements
 agy-notify config set voice_enabled true
 
-# Automatically focus Antigravity IDE on notification
+# Automatically focus the Antigravity IDE window on notification
 agy-notify config set focus_window_on_alert true
 
 # Adjust duplicate event suppression cooldown (seconds)
@@ -199,32 +204,66 @@ agy-notify config set cooldown_seconds 5
 
 ---
 
-## Project Structure
+## 🧹 Uninstallation
 
+### macOS / Linux
+
+```bash
+chmod +x uninstall.sh && ./uninstall.sh
 ```
+
+### Windows (PowerShell)
+
+```powershell
+.\uninstall.ps1
+```
+
+Both uninstallers remove the hook entry from `~/.gemini/config/hooks.json` (and workspace `.agents/hooks.json` if present or specified via `--workspace` / `-Workspace`), delete the `~/.local/bin/agy-notify` symlink, remove configuration/logs/history in `~/.config/antigravity-notifier`, and clean up temporary runtime files. Pass `--keep-config` (macOS/Linux) or `-KeepConfig` (Windows) to preserve `~/.config/antigravity-notifier`.
+
+---
+
+## 📁 Project Structure
+
+```text
 .
-├── assets/
-│   ├── icon.png                  # Master PNG icon (Windows Toast / Linux)
-│   ├── icon.icns                 # macOS native multi-resolution icon bundle
-│   └── icon.ico                  # Windows native icon
+├── assets/                       # Branded icons (icon.png, icon.icns, icon.ico)
 ├── bin/
-│   ├── agy-notify                # CLI executable and lifecycle hook handler
+│   ├── agy-notify                # CLI entrypoint and lifecycle hook handler
 │   ├── agy-notify.bat            # Windows cmd launcher
-│   └── Antigravity Notifier.app/ # macOS background applet bundle
-├── lib/
-│   ├── config.py                 # Configuration persistence and schema validation
-│   ├── doctor.py                 # System health and diagnostic suite
-│   ├── hooks.py                  # Antigravity hook input/output contract parser
-│   ├── installer.py              # hooks.json reader/writer with auto-backups
-│   ├── logger.py                 # Rotating structured logger
-│   ├── metrics.py                # Event history and telemetry metrics
-│   ├── notifier.py               # Cross-platform dispatch engine
-│   ├── watcher.py                # Fallback transcript monitor daemon
-│   └── webhook.py                # Asynchronous webhook dispatcher
-├── install.sh                    # Automated macOS/Linux installer
-├── install.ps1                   # Automated Windows PowerShell installer
-├── uninstall.sh                  # Automated macOS/Linux uninstaller
-├── uninstall.ps1                 # Automated Windows PowerShell uninstaller
-├── test_suite.py                 # Unit test suite
-└── README.md                     # Technical documentation
+│   └── Antigravity Notifier.app/ # macOS branded Notification Center applet
+├── docs/
+│   ├── media/                    # Full demo video (agy-notify-demo.mp4)
+│   └── screenshots/              # README snapshots, animated GIF, and CLI SVG
+├── lib/                          # Compatibility shim package re-exporting src/agy_notify
+├── packaging/                    # PyInstaller release entrypoint
+├── src/agy_notify/
+│   ├── backends/                 # Platform backends (macos.py, windows.py, linux.py)
+│   ├── cli.py                    # CLI commands & argument parser
+│   ├── config.py                 # Config schema & persistence
+│   ├── cooldown.py               # Duplicate suppression window
+│   ├── doctor.py                 # System & hook diagnostic suite
+│   ├── hooks.py                  # Antigravity PreToolUse / Stop stdin/stdout handler
+│   ├── installer.py              # Safe hooks.json registration with backups
+│   ├── metrics.py                # JSONL audit ledger & delivery telemetry
+│   ├── notifier.py               # Core notification orchestrator
+│   ├── quiet.py                  # Quiet hours schedule evaluator
+│   └── webhook.py                # Async HTTP webhook dispatcher
+├── install.sh / install.ps1      # Automated installers
+├── uninstall.sh / uninstall.ps1  # Automated uninstallers
+└── test_suite.py                 # Unit test suite
+```
+
+---
+
+## 🧪 Running Tests & Cutting Releases
+
+```bash
+python test_suite.py
+```
+
+Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml` to run tests, build standalone binaries for macOS (`arm64`), Windows (`x86_64`), and Linux (`x86_64`) via PyInstaller, smoke-test each build, and publish release archives with `.sha256` checksums:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
 ```
