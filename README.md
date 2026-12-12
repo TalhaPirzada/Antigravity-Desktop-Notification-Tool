@@ -95,6 +95,28 @@ The installer registers the lifecycle hook in `~/.gemini/config/hooks.json` and 
 
 ---
 
+## Uninstallation
+
+### macOS / Linux
+
+Execute within the repository directory:
+
+```bash
+chmod +x uninstall.sh && ./uninstall.sh
+```
+
+### Windows (PowerShell)
+
+Open a PowerShell prompt in the repository directory:
+
+```powershell
+.\uninstall.ps1
+```
+
+Both uninstallers remove the registered lifecycle hooks from `~/.gemini/config/hooks.json` (and workspace `.agents/hooks.json` if present or specified via `--workspace` / `-Workspace`), delete the `~/.local/bin/agy-notify` symlink, remove configuration, logs, and audit history in `~/.config/antigravity-notifier`, and clean up temporary runtime files. Pass `--keep-config` (macOS/Linux) or `-KeepConfig` (Windows) to preserve `~/.config/antigravity-notifier`.
+
+---
+
 ## Platform Dispatch Matrix
 
 | Platform | Notification Dispatcher | Icon Strategy | Audio Subsystem |
@@ -201,6 +223,8 @@ agy-notify config set cooldown_seconds 5
 │   └── webhook.py                # Asynchronous webhook dispatcher
 ├── install.sh                    # Automated macOS/Linux installer
 ├── install.ps1                   # Automated Windows PowerShell installer
+├── uninstall.sh                  # Automated macOS/Linux uninstaller
+├── uninstall.ps1                 # Automated Windows PowerShell uninstaller
 ├── test_suite.py                 # Unit test suite
 └── README.md                     # Technical documentation
 ```
